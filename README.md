@@ -3,7 +3,8 @@
 Tarayıcıda çalışan sesli kişisel asistan arayüzü (`index.html`).
 
 - Konuşarak ya da yazarak soru sorulur; cevapları Claude verir ve seçilen sesle okunur.
-- Google Takvim ve Gmail'e (yalnızca okuma) bakabilir, istenirse web'de arar.
+- Google Takvim ve Gmail'e bakabilir, istenirse web'de arar.
+- Takvime etkinlik ekleyebilir; her etkinlik önce ekranda onay kartıyla gösterilir, "Ekle"ye basılmadan hiçbir şey eklenmez.
 - Dönen parçacık küresi, saat, bağlantı göstergeleri ve altyazılı holografik HUD görünümü.
 - Ses ayarları: Claude sesleri veya cihaz sesleri, hız ve ton.
 

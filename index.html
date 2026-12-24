@@ -65,6 +65,14 @@ input[type=range]{accent-color:var(--ice);width:100%}
 .opts{display:flex;gap:8px;flex-wrap:wrap}
 .h{padding:10px 0;border-bottom:1px solid var(--dim);white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
 .h.u{color:var(--mute)}
+#ok{position:fixed;inset:0;display:grid;place-items:center;background:rgba(2,6,8,.7);z-index:6;padding:16px}
+#ok>div{width:min(440px,100%);background:var(--panel);border:1px solid var(--ice);border-radius:16px;padding:20px;box-shadow:0 0 40px rgba(143,220,236,.15)}
+#ok h2{margin:0 0 12px;font-size:22px;font-weight:600}
+#ok dl{display:grid;grid-template-columns:6em 1fr;gap:6px 12px;margin:0 0 18px;font-size:15px}
+#ok dt{color:var(--mute)}#ok dd{margin:0;overflow-wrap:anywhere}
+#ok .row{display:flex;gap:10px;justify-content:flex-end}
+#ok .row button{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:10px;cursor:pointer;border:1px solid var(--dim);background:transparent;color:var(--ink)}
+#ok #okYes{background:var(--ice);border-color:var(--ice);color:#04090b;font-weight:500}
 [hidden]{display:none!important}
 @media(max-width:600px){#chips .chip:nth-child(n+3){display:none}}
 </style>
@@ -109,6 +117,11 @@ input[type=range]{accent-color:var(--ice);width:100%}
   <label class="rg" id="pitchRow">Ton <input type="range" id="pitch" min="0.5" max="1.3" step="0.05"><span id="pitchV"></span></label>
   <p class="note">Ton ayarı yalnızca cihaz seslerinde çalışır.</p>
 </aside>
+<div id="ok" hidden role="dialog" aria-modal="true" aria-labelledby="okT"><div>
+  <h2 class="hud" id="okT">Takvime eklensin mi?</h2>
+  <dl id="okD"></dl>
+  <div class="row"><button type="button" id="okNo">İptal</button><button type="button" id="okYes">Ekle</button></div>
+</div></div>
 <aside id="pHist" aria-label="Konuşma geçmişi">
   <h2 class="hud">Kayıt <button class="x" type="button" data-close aria-label="Kapat">×</button></h2>
   <div id="hlist"></div>
@@ -121,7 +134,7 @@ const $=i=>document.getElementById(i);
 const S={hist:[],speak:true,web:false,voice:{kind:'claude',id:'rounded'},rate:0.95,pitch:0.8,greeted:false};
 let sample=null,mcp=null,tts=null,dict=null,busy=false,dictOn=false,dictText='',ctrl=null,level=0,spike=0;
 const CLAUDE_VOICES=[['rounded','Yuvarlak','sıcak, dolgun'],['buttery','Yumuşak','akıcı, sakin'],['glassy','Berrak','net, keskin'],['airy','Havadar','hafif, ince']];
-const CHIPS=['Günümü özetle','Takvimimde bugün ne var?','Okunmamış e-postalarım','Sistem durumu raporu'];
+const CHIPS=['Günümü özetle','Takvimimde bugün ne var?','Okunmamış e-postalarım','Takvime etkinlik ekle','Sistem durumu raporu'];
 try{const sv=JSON.parse(localStorage.getItem('asst-voice')||'null');if(sv)Object.assign(S,sv)}catch{}
 const saveVoice=()=>{try{localStorage.setItem('asst-voice',JSON.stringify({speak:S.speak,voice:S.voice,rate:S.rate,pitch:S.pitch}))}catch{}};
 
@@ -230,7 +243,7 @@ const open=id=>{document.querySelectorAll('aside').forEach(a=>a.classList.toggle
 $('set').addEventListener('click',()=>{loadSys();open('pSet')});
 $('hist').addEventListener('click',()=>{renderHist();open('pHist')});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('aside').classList.remove('open')));
-addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('aside.open').forEach(a=>a.classList.remove('open'))});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ok').hidden){$('okNo').click();return}if(e.key==='Escape')document.querySelectorAll('aside.open').forEach(a=>a.classList.remove('open'))});
 function renderHist(){$('hlist').innerHTML=S.hist.length?S.hist.map(h=>`<div class="h ${h.role==='user'?'u':''}">${h.role==='user'?'Siz: ':''}${esc(h.content)}</div>`).join(''):'<p class="note">Henüz kayıt yok.</p>'}
 $('clear').addEventListener('click',()=>{S.hist=[];ctrl?.abort();stopVoice();renderHist();$('you').textContent='';$('say').textContent='Kayıt temizlendi, efendim.'});
 
@@ -249,14 +262,33 @@ const TOOLS=[
  {name:'eposta_ara',description:'Kullanıcının Gmail kutusunda Gmail arama sözdizimiyle arar (ör. "is:unread in:inbox", "from:ali newer_than:3d"). Sonuçlar önizlemedir, her konuşmanın en yeni mesajını içerir.',
   inputSchema:{type:'object',properties:{query:{type:'string'},pageSize:{type:'integer'}},required:['query']},
   execute:async i=>{feed('Posta kutusu taranıyor');try{const r=await callMcp('Gmail','search_threads',{pageSize:10,view:'THREAD_VIEW_SUMMARY',...i});on('l-mail',1);return r}catch(e){on('l-mail',0);throw e}}}
+ ,{name:'takvime_ekle',description:'Kullanıcının Google Takvimine yeni etkinlik ekler. Kullanıcı ekrandaki kartla onaylamadan hiçbir şey eklenmez. Başlık ve başlangıç zamanı belli değilse önce kullanıcıya sor. Bitiş söylenmemişse başlangıçtan 1 saat sonrasını kullan. Saatler yerel ISO biçiminde, ofsetsiz ve Z olmadan (ör. 2026-12-18T10:00:00). Tüm gün için allDay true, endTime ertesi günün 00:00\'ı.',
+  inputSchema:{type:'object',properties:{summary:{type:'string',description:'Başlık'},startTime:{type:'string'},endTime:{type:'string'},allDay:{type:'boolean'},location:{type:'string'},description:{type:'string'}},required:['summary','startTime','endTime']},
+  execute:async i=>{
+    const ev={summary:String(i.summary||''),startTime:String(i.startTime||''),endTime:String(i.endTime||'')};
+    if(i.allDay)ev.allDay=true;if(i.location)ev.location=String(i.location);if(i.description)ev.description=String(i.description);
+    feed('Onay bekleniyor');
+    if(!await confirmEvent(ev)){feed('Etkinlik iptal edildi');return 'Kullanıcı iptal etti; etkinlik eklenmedi.'}
+    feed('Etkinlik ekleniyor');
+    try{const r=await callMcp('Google Calendar','create_event',ev);on('l-cal',1);feed('Etkinlik eklendi');return 'Eklendi: '+r}catch(e){feed('Etkinlik eklenemedi');throw e}}}
 ];
+function fmtTime(t,allDay){const d=new Date(t);if(isNaN(d))return t;return d.toLocaleString('tr-TR',allDay?{dateStyle:'full'}:{dateStyle:'full',timeStyle:'short'})}
+function confirmEvent(ev){
+  return new Promise(res=>{
+    const rows=[['Başlık',ev.summary],['Başlangıç',fmtTime(ev.startTime,ev.allDay)],['Bitiş',ev.allDay?'Tüm gün':fmtTime(ev.endTime)],['Yer',ev.location],['Not',ev.description]].filter(r=>r[1]);
+    $('okD').innerHTML=rows.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('');
+    $('ok').hidden=false;$('okYes').focus();
+    const done=v=>{$('ok').hidden=true;$('okYes').onclick=$('okNo').onclick=null;res(v)};
+    $('okYes').onclick=()=>done(true);$('okNo').onclick=()=>done(false);
+  });
+}
 function prompt(text){
   const d=new Date();
   return `Sen kullanıcının kişisel yapay zeka asistanısın: son derece yetenekli, sakin, ölçülü ve ince İngiliz esprisine sahip bir dijital uşak. Kullanıcıya "efendim" diye hitap et. Kendi adını ancak sorulursa söyle. Kendinden emin, kısa ve zarif konuş; gereksiz özür ve dolgu yok. Kullanıcı hangi dilde yazarsa o dilde cevap ver (genelde Türkçe).
 Cevapların yüksek sesle okunacak: genelde 1-3 cümle; Markdown, madde, liste, emoji yok; sayıları ve saatleri doğal söyle.
 "Sistem durumu" sorulursa şu gerçek bilgileri kullan: çekirdek çevrimiçi, ses ${S.speak?'açık':'kapalı'}, web erişimi ${S.web?'açık':'kapalı'}, takvim ve posta bağlantısı ${mcp?'tanımlı':'yok'}.
 Şu an: ${d.toLocaleString('tr-TR',{dateStyle:'full',timeStyle:'short'})} (yerel ISO ${localIso(d)}).
-${S.web?'Güncel bilgi gerekirse web araması yap.':mcp?'Takvim ve e-posta için araçların var; gerektiğinde kullan, bulduğunu uydurmadan özetle, e-posta adreslerini okuma.':'Takvim ve e-postaya şu an erişimin yok.'}
+${S.web?'Güncel bilgi gerekirse web araması yap.':mcp?'Takvime bakma, takvime etkinlik ekleme ve e-posta arama araçların var; gerektiğinde kullan, bulduğunu uydurmadan özetle, e-posta adreslerini okuma. Etkinlik eklerken ekranda onay kartı çıkar; eklendikten sonra kısaca teyit et, iptal edilirse kabul et.':'Takvim ve e-postaya şu an erişimin yok.'}
 
 Kullanıcı: ${text}`;
 }
