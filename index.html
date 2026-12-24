@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jarvis</title>
-<meta name="claude:search" content="Sesli kişisel yapay zeka asistanı: konuşarak ya da yazarak soru sorarsın, Claude cevaplar ve cevabı seçtiğin sakin bir uşak sesiyle okur. Takvime bakabilir, onay kartıyla takvime etkinlik ekleyebilir, Gmail kutusunu tarayabilir ve web'de arayabilir. Koyu bir holografik arayüzde dönen parçacık küresi, saat, durum göstergeleri ve altyazılar vardır. Bilimkurgu HUD, sesli asistan, yapay zeka uşağı.">
+<meta name="claude:search" content="Sesli kişisel yapay zeka asistanı: konuşarak ya da yazarak soru sorarsın; Claude hesabın, ya da Claude, ChatGPT veya Gemini API anahtarınla cevap verir ve cevabı seçtiğin sakin bir uşak sesiyle okur. Takvime bakabilir, onay kartıyla takvime etkinlik ekleyebilir, Gmail kutusunu tarayabilir ve web'de arayabilir. Koyu bir holografik arayüzde dönen parçacık küresi, saat, durum göstergeleri ve altyazılar vardır. Bilimkurgu HUD, sesli asistan, yapay zeka uşağı.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600&family=Hanken+Grotesk:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -73,6 +73,13 @@ input[type=range]{accent-color:var(--ice);width:100%}
 #ok .row{display:flex;gap:10px;justify-content:flex-end}
 #ok .row button{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:10px;cursor:pointer;border:1px solid var(--dim);background:transparent;color:var(--ink)}
 #ok #okYes{background:var(--ice);border-color:var(--ice);color:#04090b;font-weight:500}
+label.fld{display:grid;gap:4px;margin:10px 0;font-size:14px;color:var(--mute)}
+label.fld input,label.fld select{font:inherit;font-size:16px;color:var(--ink);background:rgba(143,220,236,.06);border:1px solid var(--dim);border-radius:10px;padding:9px 12px;min-height:44px;width:100%}
+.v.off{opacity:.45;cursor:not-allowed}
+.v .dot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:none}
+.v .dot.on{background:var(--ice);box-shadow:0 0 8px var(--ice)}
+.note a{color:var(--ice)}
+#keyNote.bad{color:var(--acc)}
 [hidden]{display:none!important}
 @media(max-width:600px){#chips .chip:nth-child(n+3){display:none}}
 </style>
@@ -100,15 +107,26 @@ input[type=range]{accent-color:var(--ice);width:100%}
     <button class="ib" id="mic" type="button" aria-pressed="false" aria-label="Mikrofon" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <input id="q" autocomplete="off" placeholder="Bir komut verin…" aria-label="Mesaj">
     <button class="ib" id="hist" type="button" aria-label="Konuşma geçmişi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
-    <button class="ib" id="set" type="button" aria-label="Ses ayarları"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button>
+    <button class="ib" id="set" type="button" aria-label="Ayarlar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button>
   </form>
 </footer>
 
-<aside id="pSet" aria-label="Ses ayarları">
-  <h2 class="hud">Ses <button class="x" type="button" data-close aria-label="Kapat">×</button></h2>
+<aside id="pSet" aria-label="Ayarlar">
+  <h2 class="hud">Ayarlar <button class="x" type="button" data-close aria-label="Kapat">×</button></h2>
   <div class="opts"><button class="tg" id="voiceOn" type="button" aria-pressed="true">Sesli yanıt</button><button class="tg" id="web" type="button" aria-pressed="false">Web araması</button></div>
-  <h3>Claude sesleri</h3>
-  <div class="vlist" id="vClaude"></div>
+  <h3>Yapay zeka</h3>
+  <div class="vlist" id="prov"></div>
+  <div id="keyBox" hidden>
+    <label class="fld">API anahtarı <input type="password" id="key" autocomplete="off" spellcheck="false"></label>
+    <label class="fld">Model <select id="model"></select></label>
+    <div class="opts"><button class="tg" id="loadModels" type="button">Modelleri yükle</button><button class="tg" id="testKey" type="button">Bağlantıyı test et</button><button class="tg" id="delKey" type="button">Anahtarı sil</button></div>
+    <p class="note" id="keyNote"></p>
+    <p class="note">Anahtar yalnızca bu tarayıcıda saklanır ve doğrudan seçtiğin servise gönderilir. Ortak bir bilgisayarda işin bitince "Anahtarı sil"e bas. Kullanım ücreti o servisteki hesabına yansır.</p>
+  </div>
+  <p class="note" id="provNote"></p>
+  <div id="clBox"><h3>Claude sesleri</h3>
+  <div class="vlist" id="vClaude"></div></div>
+  <div id="oaBox" hidden><h3>ChatGPT sesleri</h3><div class="vlist" id="vOpenai"></div><p class="note">OpenAI anahtarı gerekir; okunan her yanıt küçük bir ücrete tabidir.</p></div>
   <h3>Cihaz sesleri</h3>
   <div class="vlist" id="vSys"></div>
   <p class="note" id="sysNote">Tok ve sakin bir uşak tonu için erkek bir sesi, düşük tonda deneyin.</p>
@@ -132,6 +150,18 @@ input[type=range]{accent-color:var(--ice);width:100%}
 {
 const $=i=>document.getElementById(i);
 const S={hist:[],speak:true,web:false,voice:{kind:'claude',id:'rounded'},rate:0.95,pitch:0.8,greeted:false};
+const AI={prov:'account',models:{}},K={anthropic:'',openai:'',gemini:''};
+const inArt=!!window.claude?.use;
+const PROV={
+ account:{name:'Claude hesabım',sub:'claude.ai bağlantısı, anahtar gerekmez'},
+ anthropic:{name:'Claude API',sub:'Anthropic API anahtarı',ph:'sk-ant-…',url:'https://platform.claude.com/'},
+ openai:{name:'ChatGPT',sub:'OpenAI API anahtarı',ph:'sk-…',url:'https://platform.openai.com/api-keys'},
+ gemini:{name:'Gemini',sub:'Google AI Studio anahtarı',ph:'AIza…',url:'https://aistudio.google.com/apikey'}};
+const CLAUDE_MODELS=['claude-opus-5-6','claude-sonnet-5-6','claude-haiku-5-5'];
+const OA_VOICES=[['fable','Fable','İngiliz aksanlı anlatıcı'],['onyx','Onyx','derin, tok'],['ash','Ash','sakin, net'],['echo','Echo','dengeli erkek'],['sage','Sage','yumuşak'],['ballad','Ballad','duygulu']];
+try{Object.assign(AI,JSON.parse(localStorage.getItem('asst-ai')||'{}'));Object.assign(K,JSON.parse(localStorage.getItem('asst-keys')||'{}'))}catch{}
+const saveAI=()=>{try{localStorage.setItem('asst-ai',JSON.stringify(AI));localStorage.setItem('asst-keys',JSON.stringify(K))}catch{}};
+if(!inArt&&AI.prov==='account'){const f=['anthropic','openai','gemini'].find(k=>K[k]);if(f)AI.prov=f}
 let sample=null,mcp=null,tts=null,dict=null,busy=false,dictOn=false,dictText='',ctrl=null,level=0,spike=0;
 const CLAUDE_VOICES=[['rounded','Yuvarlak','sıcak, dolgun'],['buttery','Yumuşak','akıcı, sakin'],['glassy','Berrak','net, keskin'],['airy','Havadar','hafif, ince']];
 const CHIPS=['Günümü özetle','Takvimimde bugün ne var?','Okunmamış e-postalarım','Takvime etkinlik ekle','Sistem durumu raporu'];
@@ -210,18 +240,31 @@ function renderVoices(){
   $('vClaude').innerHTML=tts?CLAUDE_VOICES.map(v=>row('claude',v[0],v[1],v[2])).join(''):'<p class="note">Claude sesleri bu görünümde yok.</p>';
   const male=/male|erkek|daniel|arthur|george|oliver|ryan|thomas|tolga|cem|david|james|rishi/i;
   const list=[...sysVoices].sort((a,b)=>(male.test(b.name)-male.test(a.name))||(/^en-GB/i.test(b.lang)-/^en-GB/i.test(a.lang)));
+  $('oaBox').hidden=inArt||!K.openai;
+  $('clBox').hidden=!inArt;
+  $('vOpenai').innerHTML=OA_VOICES.map(v=>row('openai',v[0],v[1],v[2])).join('');
   $('vSys').innerHTML=list.length?list.slice(0,14).map(v=>row('sys',v.name,v.name,v.lang)).join(''):'<p class="note">Bu cihazda ek ses bulunamadı.</p>';
   $('rate').value=S.rate;$('rateV').textContent=S.rate;$('pitch').value=S.pitch;$('pitchV').textContent=S.pitch;
   $('voiceOn').setAttribute('aria-pressed',S.speak);$('web').setAttribute('aria-pressed',S.web);
-  on('l-voice',S.speak&&(tts||sysVoices.length));
+  on('l-voice',S.speak&&(tts||sysVoices.length||(!inArt&&K.openai)));
+}
+async function oaSpeak(text){
+  const body=m=>JSON.stringify({model:m,voice:S.voice.id,input:text,speed:S.rate,...(m==='tts-1'?{}:{instructions:'Sakin, ölçülü, kendinden emin ve zarif bir yapay zeka uşağı gibi konuş; ağırbaşlı, net ve akıcı.'})});
+  let r;for(const m of ['gpt-4o-mini-tts','tts-1']){r=await fetch('https://api.openai.com/v1/audio/speech',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+K.openai},body:body(m)});if(r.ok)break}
+  if(!r.ok)throw new Error('tts '+r.status);
+  return new Audio(URL.createObjectURL(await r.blob()));
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
-function stopVoice(){try{tts?.stop()}catch{}try{speechSynthesis.cancel()}catch{}}
+let audio=null;
+function stopVoice(){try{tts?.stop()}catch{}try{speechSynthesis.cancel()}catch{}if(audio){audio.pause();audio=null}}
 function speak(text){
   text=text.replace(/[*_#`>]/g,'').slice(0,2000);
   return new Promise(res=>{
     const done=()=>{if(st()==='speaking')setS('idle');res()};
-    if(S.voice.kind==='sys'){
+    if(S.voice.kind==='openai'&&K.openai&&!inArt){
+      setS('speaking');
+      oaSpeak(text).then(a=>{audio=a;a.onended=a.onerror=done;return a.play()}).catch(e=>{feed('Ses hatası');done()});
+    }else if(S.voice.kind==='sys'){
       const v=sysVoices.find(x=>x.name===S.voice.id);
       try{const u=new SpeechSynthesisUtterance(text);if(v){u.voice=v;u.lang=v.lang}u.rate=S.rate;u.pitch=S.pitch;u.onend=u.onerror=done;speechSynthesis.cancel();setS('speaking');speechSynthesis.speak(u)}catch{done()}
     }else if(tts){setS('speaking');tts.speak(text,{voice:S.voice.id,rate:S.rate}).then(done,done)}
@@ -240,12 +283,114 @@ $('web').addEventListener('click',()=>{S.web=!S.web;renderVoices();feed(S.web?'W
 
 /* ---------- panels ---------- */
 const open=id=>{document.querySelectorAll('aside').forEach(a=>a.classList.toggle('open',a.id===id&&!a.classList.contains('open')))};
-$('set').addEventListener('click',()=>{loadSys();open('pSet')});
+$('set').addEventListener('click',()=>{loadSys();renderProv();open('pSet')});
 $('hist').addEventListener('click',()=>{renderHist();open('pHist')});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('aside').classList.remove('open')));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ok').hidden){$('okNo').click();return}if(e.key==='Escape')document.querySelectorAll('aside.open').forEach(a=>a.classList.remove('open'))});
 function renderHist(){$('hlist').innerHTML=S.hist.length?S.hist.map(h=>`<div class="h ${h.role==='user'?'u':''}">${h.role==='user'?'Siz: ':''}${esc(h.content)}</div>`).join(''):'<p class="note">Henüz kayıt yok.</p>'}
 $('clear').addEventListener('click',()=>{S.hist=[];ctrl?.abort();stopVoice();renderHist();$('you').textContent='';$('say').textContent='Kayıt temizlendi, efendim.'});
+
+/* ---------- provider settings ---------- */
+const ready=p=>p==='account'?!!sample:(!inArt&&!!K[p]&&!!AI.models[p]);
+function renderProv(){
+  $('prov').innerHTML=Object.entries(PROV).map(([k,v])=>{const off=(k==='account'&&!inArt)||(k!=='account'&&inArt);
+    return `<div class="v${AI.prov===k?' sel':''}${off?' off':''}" data-p="${k}"><span class="dot${ready(k)?' on':''}"></span><b>${v.name}</b><small>${v.sub}</small></div>`}).join('');
+  const p=AI.prov,api=p!=='account';
+  $('keyBox').hidden=!api||inArt;
+  $('provNote').innerHTML=inArt?'ChatGPT, Gemini ve Claude API anahtarları claude.ai içinde çalışmaz, çünkü buradaki güvenlik kuralı dış sitelere bağlanmayı engeller. Anahtarla kullanmak için bağımsız sürümü (GitHub\'daki index.html dosyasını) tarayıcıda aç.'
+    :(!api?'Claude hesabı bağlantısı yalnızca sayfa claude.ai içinde açıldığında çalışır. Burada bir API anahtarı kullan.':'');
+  if(api&&!inArt){
+    $('key').value=K[p]||'';$('key').placeholder=PROV[p].ph;
+    const cur=AI.models[p];const opts=(AI['list_'+p]||(p==='anthropic'?CLAUDE_MODELS:[])).slice();if(cur&&!opts.includes(cur))opts.unshift(cur);
+    $('model').innerHTML=opts.length?opts.map(m=>`<option${m===cur?' selected':''}>${esc(m)}</option>`).join(''):'<option value="">Önce "Modelleri yükle"ye bas</option>';
+    if(!cur&&p==='anthropic'){AI.models[p]=CLAUDE_MODELS[0];saveAI()}
+    if(!$('keyNote').dataset.keep)$('keyNote').innerHTML=K[p]?'':`Anahtarını <a href="${PROV[p].url}" target="_blank" rel="noopener">buradan</a> alabilirsin.`;
+  }
+  on('l-ai',ready(p));on('l-cal',p==='account'&&mcp);on('l-mail',p==='account'&&mcp);
+}
+function keyNote(t,bad){const n=$('keyNote');n.textContent=t;n.className='note'+(bad?' bad':'');n.dataset.keep=1;setTimeout(()=>delete n.dataset.keep,8000)}
+$('prov').addEventListener('click',e=>{const r=e.target.closest('[data-p]');if(!r||r.classList.contains('off'))return;AI.prov=r.dataset.p;saveAI();renderProv();feed(PROV[AI.prov].name+' seçildi')});
+$('key').addEventListener('change',e=>{K[AI.prov]=e.target.value.trim();saveAI();renderProv();renderVoices();if(K[AI.prov]&&!AI.models[AI.prov])loadModels()});
+$('model').addEventListener('change',e=>{AI.models[AI.prov]=e.target.value;saveAI();renderProv()});
+$('delKey').addEventListener('click',()=>{K[AI.prov]='';saveAI();if(S.voice.kind==='openai'&&!K.openai){S.voice={kind:'sys',id:''};saveVoice()}renderProv();renderVoices();keyNote('Anahtar bu tarayıcıdan silindi.')});
+$('loadModels').addEventListener('click',()=>loadModels());
+$('testKey').addEventListener('click',async()=>{
+  if(!K[AI.prov])return keyNote('Önce bir anahtar gir.',1);
+  if(!AI.models[AI.prov])await loadModels();
+  keyNote('Test ediliyor…');
+  try{const r=await apiChat(AI.prov,[{role:'user',content:'Yalnızca "Bağlantı tamam" yaz.'}],false);keyNote('Çalışıyor: '+r.text.slice(0,80))}catch(e){keyNote(apiMsg(e),1)}
+});
+async function loadModels(){
+  const p=AI.prov;if(!K[p])return keyNote('Önce bir anahtar gir.',1);
+  keyNote('Modeller yükleniyor…');
+  try{
+    let list=[];
+    if(p==='anthropic'){const c=await claudeClient();for await(const m of c.models.list())list.push(m.id)}
+    else if(p==='openai'){const j=await getJson('https://api.openai.com/v1/models',{Authorization:'Bearer '+K.openai});
+      list=(j.data||[]).filter(m=>/^(gpt|o\d|chatgpt)/.test(m.id)&&!/audio|realtime|tts|transcribe|image|embed|search|moderation|instruct|codex/.test(m.id)).sort((a,b)=>b.created-a.created).map(m=>m.id)}
+    else{const j=await getJson('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{'x-goog-api-key':K.gemini});
+      list=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini/.test(m.name)&&!/tts|image|embed|audio|live/.test(m.name)).map(m=>m.name)
+        .sort((a,b)=>(/flash/.test(b)-/flash/.test(a))||(/preview|exp/.test(a)-/preview|exp/.test(b))||b.localeCompare(a,undefined,{numeric:true}))}
+    if(!list.length)throw new Error('Kullanılabilir model bulunamadı.');
+    AI['list_'+p]=list;
+    if(!AI.models[p]||!list.includes(AI.models[p]))AI.models[p]=p==='anthropic'?(list.find(m=>m===CLAUDE_MODELS[0])||list[0]):list[0];
+    saveAI();renderProv();keyNote(list.length+' model bulundu. Seçili: '+AI.models[p]);
+  }catch(e){keyNote(apiMsg(e),1)}
+}
+
+/* ---------- API providers ---------- */
+let sdkP=null;
+async function claudeClient(){
+  sdkP??=import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.18.0/+esm');
+  const {default:Anthropic}=await sdkP;
+  return new Anthropic({apiKey:K.anthropic,dangerouslyAllowBrowser:true});
+}
+async function getJson(url,headers,body){
+  const r=await fetch(url,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...headers},body:body?JSON.stringify(body):undefined});
+  let j={};try{j=await r.json()}catch{}
+  if(!r.ok){const e=new Error(j.error?.message||('HTTP '+r.status));e.status=r.status;throw e}
+  return j;
+}
+function apiMsg(e){const s=e?.status;
+  if(s===401||s===403)return 'Anahtar geçersiz ya da bu işleme yetkisi yok.';
+  if(s===429)return 'Kullanım limiti ya da bakiye doldu; birazdan tekrar dene veya hesabını kontrol et.';
+  if(s===404)return 'Model bulunamadı; "Modelleri yükle"ye basıp başka bir model seç.';
+  if(e instanceof TypeError)return 'Servise ulaşılamadı (internet ya da tarayıcı engeli).';
+  return 'Hata: '+(e?.message||e);}
+async function apiChat(p,msgs,web){
+  const model=AI.models[p],sys=sysPrompt(web,false);
+  if(!model)throw new Error('Önce Ayarlar\'dan bir model seç.');
+  if(p==='anthropic'){
+    const c=await claudeClient();
+    const prm={model,max_tokens:16000,system:sys,messages:msgs,output_config:{effort:'low'}};
+    if(/opus|sonnet|fable/.test(model)){prm.betas=['server-side-fallback-2026-07-01'];prm.fallbacks='default'}
+    if(web)prm.tools=[{type:'web_search_20260318',name:'web_search',max_uses:3}];
+    let r=await c.beta.messages.create(prm),n=0;
+    while(r.stop_reason==='pause_turn'&&n++<3){prm.messages=[...prm.messages,{role:'assistant',content:r.content}];r=await c.beta.messages.create(prm)}
+    if(r.stop_reason==='refusal')throw new Error('Model bu isteği yanıtlamadı.');
+    const text=r.content.filter(b=>b.type==='text').map(b=>b.text).join('').trim();
+    const src=[];r.content.forEach(b=>{if(b.type==='web_search_tool_result'&&Array.isArray(b.content))b.content.forEach(x=>x.url&&src.push({url:x.url,title:x.title}))});
+    return {text,sources:src};
+  }
+  if(p==='openai'){
+    const body={model,instructions:sys,input:msgs};
+    let j;
+    try{j=await getJson('https://api.openai.com/v1/responses',{Authorization:'Bearer '+K.openai},web?{...body,tools:[{type:'web_search'}]}:body)}
+    catch(e){if(!web||e.status!==400)throw e;j=await getJson('https://api.openai.com/v1/responses',{Authorization:'Bearer '+K.openai},body)}
+    const parts=(j.output||[]).filter(o=>o.type==='message').flatMap(o=>o.content||[]).filter(c=>c.type==='output_text');
+    const text=(j.output_text||parts.map(c=>c.text).join('')).trim();
+    const src=parts.flatMap(c=>c.annotations||[]).filter(a=>a.url).map(a=>({url:a.url,title:a.title}));
+    return {text,sources:src};
+  }
+  const body={systemInstruction:{parts:[{text:sys}]},contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}))};
+  if(web)body.tools=[{google_search:{}}];
+  const j=await getJson(`https://generativelanguage.googleapis.com/v1beta/${model}:generateContent`,{'x-goog-api-key':K.gemini},body);
+  const cand=j.candidates?.[0];
+  if(!cand)throw new Error(j.promptFeedback?.blockReason?'İstek engellendi: '+j.promptFeedback.blockReason:'Boş yanıt');
+  const text=(cand.content?.parts||[]).map(x=>x.text||'').join('').trim();
+  const src=(cand.groundingMetadata?.groundingChunks||[]).map(c=>c.web).filter(Boolean).map(w=>({url:w.uri,title:w.title}));
+  return {text,sources:src};
+}
 
 /* ---------- brain ---------- */
 const localIso=d=>{const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00`};
@@ -282,19 +427,18 @@ function confirmEvent(ev){
     $('okYes').onclick=()=>done(true);$('okNo').onclick=()=>done(false);
   });
 }
-function prompt(text){
+function sysPrompt(web,tools){
   const d=new Date();
   return `Sen kullanıcının kişisel yapay zeka asistanısın: son derece yetenekli, sakin, ölçülü ve ince İngiliz esprisine sahip bir dijital uşak. Kullanıcıya "efendim" diye hitap et. Kendi adını ancak sorulursa söyle. Kendinden emin, kısa ve zarif konuş; gereksiz özür ve dolgu yok. Kullanıcı hangi dilde yazarsa o dilde cevap ver (genelde Türkçe).
 Cevapların yüksek sesle okunacak: genelde 1-3 cümle; Markdown, madde, liste, emoji yok; sayıları ve saatleri doğal söyle.
-"Sistem durumu" sorulursa şu gerçek bilgileri kullan: çekirdek çevrimiçi, ses ${S.speak?'açık':'kapalı'}, web erişimi ${S.web?'açık':'kapalı'}, takvim ve posta bağlantısı ${mcp?'tanımlı':'yok'}.
+"Sistem durumu" sorulursa şu gerçek bilgileri kullan: çekirdek çevrimiçi, ses ${S.speak?'açık':'kapalı'}, web erişimi ${S.web?'açık':'kapalı'}, takvim ve posta bağlantısı ${AI.prov==='account'&&mcp?'tanımlı':'yok'}, beyin: ${PROV[AI.prov].name}.
 Şu an: ${d.toLocaleString('tr-TR',{dateStyle:'full',timeStyle:'short'})} (yerel ISO ${localIso(d)}).
-${S.web?'Güncel bilgi gerekirse web araması yap.':mcp?'Takvime bakma, takvime etkinlik ekleme ve e-posta arama araçların var; gerektiğinde kullan, bulduğunu uydurmadan özetle, e-posta adreslerini okuma. Etkinlik eklerken ekranda onay kartı çıkar; eklendikten sonra kısaca teyit et, iptal edilirse kabul et.':'Takvim ve e-postaya şu an erişimin yok.'}
-
-Kullanıcı: ${text}`;
+${web?'Güncel bilgi gerekirse web araması yap.':tools?'Takvime bakma, takvime etkinlik ekleme ve e-posta arama araçların var; gerektiğinde kullan, bulduğunu uydurmadan özetle, e-posta adreslerini okuma. Etkinlik eklerken ekranda onay kartı çıkar; eklendikten sonra kısaca teyit et, iptal edilirse kabul et.':'Takvim ve e-postaya şu an erişimin yok.'}`;
 }
+const prompt=text=>sysPrompt(S.web,!!mcp)+'\n\nKullanıcı: '+text;
 async function ask(text){
   text=text.trim();if(!text||busy)return;
-  if(!sample){$('say').textContent='Çekirdeğe bağlanamıyorum efendim. Sayfayı claude.ai üzerinde açın.';return}
+  if(!ready(AI.prov)){$('say').className='err';$('say').textContent=AI.prov==='account'?(inArt?'Çekirdeğe bağlanamıyorum efendim.':'Ayarlar\'dan bir yapay zeka seçip API anahtarınızı girin, efendim.'):'Ayarlar\'dan bu servis için anahtar ve model seçin, efendim.';open('pSet');return}
   busy=true;$('q').value='';stopVoice();
   $('you').textContent='› '+text;$('say').className='';$('say').textContent='';$('src').textContent='';
   const past=S.hist.slice(-16);S.hist.push({role:'user',content:text});
@@ -303,7 +447,7 @@ async function ask(text){
   const opts={signal:ctrl.signal,cache:false,onText:({text:t})=>{$('say').textContent=t}};
   if(S.web)opts.webSearch=true;else if(mcp)opts.tools=TOOLS;
   try{
-    const r=await sample([...past,{role:'user',content:prompt(text)}],opts);
+    const r=AI.prov==='account'?await sample([...past,{role:'user',content:prompt(text)}],opts):await apiChat(AI.prov,[...past,{role:'user',content:text}],S.web);
     const ans=(r.text||'').trim()||'Bir yanıt oluşturamadım, efendim.';
     $('say').textContent=ans;
     (r.sources||[]).filter(x=>/^https?:\/\//.test(x.url)).slice(0,4).forEach(x=>{const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener';a.textContent=x.title||x.url;$('src').append(a)});
@@ -312,7 +456,7 @@ async function ask(text){
     if(S.speak)await speak(ans);
   }catch(e){
     S.hist.pop();$('say').className='err';
-    $('say').textContent=e?.code==='not_granted'?'Çekirdeğe erişim izni verilmedi, efendim.':e?.code==='rate_limited'?'Kısa bir soluklanma gerekiyor efendim, birazdan tekrar deneyin.':'Bir arıza oluştu: '+(e?.message||e);
+    $('say').textContent=e?.code==='not_granted'?'Çekirdeğe erişim izni verilmedi, efendim.':e?.code==='rate_limited'?'Kısa bir soluklanma gerekiyor efendim, birazdan tekrar deneyin.':AI.prov!=='account'?apiMsg(e):'Bir arıza oluştu: '+(e?.message||e);
     feed('Hata');
   }finally{busy=false;if(st()!=='speaking'&&st()!=='listening')setS('idle')}
 }
@@ -344,12 +488,15 @@ async function boot(){
   steps.forEach((t,i)=>setTimeout(()=>feed(t),i*350));
   loadSys();
   const u=window.claude?.use;
-  if(!u){setTimeout(()=>{setS('offline');feed('Çevrimdışı mod');$('say').textContent='Bu arayüz claude.ai üzerinde açıldığında çalışır.'},1100);return}
-  const [s,m,t,d]=await Promise.all(['sample','mcp','tts','dictation'].map(n=>u(n).catch(()=>null)));
-  sample=s;mcp=m;tts=t;dict=d;
-  on('l-ai',sample);on('l-mic',dict);on('l-cal',mcp);on('l-mail',mcp);
-  renderVoices();
-  if(!sample){setS('offline');feed('Çekirdeğe ulaşılamadı');$('say').textContent='Çekirdeğe bağlanılamadı; sayfayı claude.ai üzerinde açın.';return}
+  if(u){
+    const [s,m,t,d]=await Promise.all(['sample','mcp','tts','dictation'].map(n=>u(n).catch(()=>null)));
+    sample=s;mcp=m;tts=t;dict=d;
+  }else dict=webDict();
+  on('l-mic',dict);renderVoices();renderProv();
+  if(!ready(AI.prov)){
+    setS(inArt?'offline':'idle');feed(inArt?'Çekirdeğe ulaşılamadı':'Anahtar bekleniyor');
+    $('say').textContent=inArt?'Çekirdeğe bağlanılamadı; sayfayı claude.ai üzerinde açın.':'Hoş geldiniz efendim. Başlamak için sağ alttaki Ayarlar\'dan Claude, ChatGPT ya da Gemini anahtarınızı girin.';
+  }
   if(dict){
     $('mic').hidden=false;
     dict.onPartial(({text})=>{$('q').value=(dictText+' '+text).trim();spike=Math.min(1,spike+.5)});
@@ -360,7 +507,23 @@ async function boot(){
       else{if(!busy)setS('idle');const q=$('q').value.trim();if(q)ask(q)}
     });
   }
-  setS('idle');feed('Tüm sistemler çevrimiçi');
+  if(ready(AI.prov)){setS('idle');feed('Tüm sistemler çevrimiçi · '+PROV[AI.prov].name)}
+}
+function webDict(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+  let rec=null,cb={p:()=>{},f:()=>{},s:()=>{}};
+  return {
+    onPartial:f=>cb.p=f,onFinal:f=>cb.f=f,onState:f=>cb.s=f,
+    start(){return new Promise((res,rej)=>{
+      rec=new SR();rec.lang='tr-TR';rec.interimResults=true;rec.continuous=false;
+      rec.onstart=()=>{cb.s({state:'listening'});res()};
+      rec.onresult=e=>{let fin='',part='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t;else part+=t}if(fin)cb.f({text:fin});else cb.p({text:part})};
+      rec.onerror=e=>{if(e.error==='not-allowed')rej({code:'not_granted'})};
+      rec.onend=()=>cb.s({state:'idle',reason:'stopped'});
+      try{rec.start()}catch(err){rej(err)}
+    })},
+    stop(){try{rec?.stop()}catch{}return Promise.resolve()}
+  };
 }
 }
 </script>
