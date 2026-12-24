@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis</title>
+<meta name="claude:search" content="Sesli kişisel yapay zeka asistanı: konuşarak ya da yazarak soru sorarsın, Claude cevaplar ve cevabı seçtiğin sakin bir uşak sesiyle okur. Takvime ve Gmail kutusuna bakabilir, web'de arayabilir. Koyu bir holografik arayüzde dönen parçacık küresi, saat, durum göstergeleri ve altyazılar vardır. Bilimkurgu HUD, sesli asistan, yapay zeka uşağı.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600&family=Hanken+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#04090b;--ink:#dff4f7;--mute:#7fa3ab;--dim:#2b4a52;--ice:#8fdcec;--acc:#ff6f59;--panel:rgba(10,24,29,.92)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 40%,#0a1a1f 0%,var(--bg) 60%);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100dvh}
+.hud{font-family:Rajdhani,"Hanken Grotesk",sans-serif}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:16px clamp(16px,4vw,36px) 0}
+#clock{font-size:clamp(34px,6vw,52px);line-height:1;font-weight:500;letter-spacing:.02em}
+#clock small{font-size:.45em;color:var(--mute);margin-left:4px}
+#date{color:var(--mute);font-size:15px;margin-top:4px}
+#sys{text-align:right;font-size:15px}
+#state{font-size:20px;font-weight:600;color:var(--ice)}
+body[data-s=listening] #state{color:var(--acc)}
+#links{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px;color:var(--mute);font-size:14px}
+#links span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dim);margin-right:5px;vertical-align:1px}
+#links span.on::before{background:var(--ice);box-shadow:0 0 8px var(--ice)}
+#stage{position:relative;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+#feed{position:absolute;left:clamp(16px,4vw,36px);bottom:8px;width:240px;font-size:14px;color:var(--mute);line-height:1.45;pointer-events:none}
+#feed div{opacity:.85}
+#feed div:last-child{color:var(--ice)}
+@media(max-width:760px){#feed{display:none}}
+#cap{padding:0 clamp(16px,6vw,80px) 8px;text-align:center;min-height:5.5em;display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
+#you{color:var(--mute);font-size:15px}
+#say{font-size:clamp(18px,2.4vw,22px);line-height:1.4;max-width:820px;margin:0 auto;max-height:7.2em;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#say.err{color:var(--acc)}
+#src{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:13px}
+#src a{color:var(--ice)}
+footer{padding:8px clamp(16px,4vw,36px) max(14px,env(safe-area-inset-bottom))}
+form{display:flex;gap:8px;max-width:820px;margin:0 auto;align-items:center}
+#q{flex:1;font:inherit;font-size:16px;color:var(--ink);background:rgba(143,220,236,.06);border:1px solid var(--dim);border-radius:12px;padding:11px 14px;min-height:46px}
+#q::placeholder{color:var(--mute)}
+#q:focus-visible,button:focus-visible,select:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.ib{width:46px;height:46px;flex:none;border-radius:12px;border:1px solid var(--dim);background:rgba(143,220,236,.06);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.ib:hover{border-color:var(--ice)}
+.ib svg{width:21px;height:21px}
+#mic[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:820px;margin:0 auto 10px}
+.chip,.tg{font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--dim);border-radius:999px;padding:7px 13px;min-height:38px;cursor:pointer}
+.chip:hover,.tg:hover{border-color:var(--ice)}
+.tg[aria-pressed=true]{background:var(--ice);color:#04090b;border-color:var(--ice)}
+aside{position:fixed;inset:0 0 0 auto;width:min(420px,100%);background:var(--panel);backdrop-filter:blur(8px);border-left:1px solid var(--dim);padding:20px;overflow-y:auto;transform:translateX(100%);transition:transform .25s;z-index:5}
+aside.open{transform:none}
+aside h2{margin:0 0 14px;font-size:24px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+aside h3{font-size:15px;color:var(--mute);font-weight:500;margin:18px 0 8px}
+.x{font:inherit;background:none;border:0;color:var(--mute);font-size:28px;cursor:pointer;width:44px;height:44px}
+.vlist{display:grid;gap:6px}
+.v{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--dim);border-radius:10px;cursor:pointer}
+.v.sel{border-color:var(--ice);background:rgba(143,220,236,.08)}
+.v b{font-weight:500;flex:1}
+.v small{color:var(--mute)}
+.v button{font:inherit;font-size:13px;color:var(--ice);background:none;border:1px solid var(--dim);border-radius:8px;padding:5px 10px;cursor:pointer;min-height:34px}
+label.rg{display:grid;grid-template-columns:7em 1fr 3em;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+input[type=range]{accent-color:var(--ice);width:100%}
+.note{color:var(--mute);font-size:13px;margin:8px 0 0}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.h{padding:10px 0;border-bottom:1px solid var(--dim);white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.h.u{color:var(--mute)}
+[hidden]{display:none!important}
+@media(max-width:600px){#chips .chip:nth-child(n+3){display:none}}
+</style>
+</head>
+<body data-s="boot">
+<header class="hud">
+  <div><div id="clock">--:--<small>--</small></div><div id="date"></div></div>
+  <div id="sys">
+    <div id="state">Başlatılıyor</div>
+    <div id="links"><span id="l-ai">Çekirdek</span><span id="l-voice">Ses</span><span id="l-mic">Mikrofon</span><span id="l-cal">Takvim</span><span id="l-mail">Posta</span></div>
+  </div>
+</header>
+<section id="stage">
+  <canvas id="cv" aria-label="Konuşmak için dokun" role="button" tabindex="0"></canvas>
+  <div id="feed" class="hud"></div>
+</section>
+<section id="cap" aria-live="polite">
+  <div id="you"></div>
+  <div id="say">Küreye dokunun ve konuşun, efendim.</div>
+  <div id="src"></div>
+</section>
+<footer>
+  <div id="chips"></div>
+  <form id="f">
+    <button class="ib" id="mic" type="button" aria-pressed="false" aria-label="Mikrofon" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <input id="q" autocomplete="off" placeholder="Bir komut verin…" aria-label="Mesaj">
+    <button class="ib" id="hist" type="button" aria-label="Konuşma geçmişi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <button class="ib" id="set" type="button" aria-label="Ses ayarları"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button>
+  </form>
+</footer>
+
+<aside id="pSet" aria-label="Ses ayarları">
+  <h2 class="hud">Ses <button class="x" type="button" data-close aria-label="Kapat">×</button></h2>
+  <div class="opts"><button class="tg" id="voiceOn" type="button" aria-pressed="true">Sesli yanıt</button><button class="tg" id="web" type="button" aria-pressed="false">Web araması</button></div>
+  <h3>Claude sesleri</h3>
+  <div class="vlist" id="vClaude"></div>
+  <h3>Cihaz sesleri</h3>
+  <div class="vlist" id="vSys"></div>
+  <p class="note" id="sysNote">Tok ve sakin bir uşak tonu için erkek bir sesi, düşük tonda deneyin.</p>
+  <h3>Ayar</h3>
+  <label class="rg">Hız <input type="range" id="rate" min="0.7" max="1.3" step="0.05"><span id="rateV"></span></label>
+  <label class="rg" id="pitchRow">Ton <input type="range" id="pitch" min="0.5" max="1.3" step="0.05"><span id="pitchV"></span></label>
+  <p class="note">Ton ayarı yalnızca cihaz seslerinde çalışır.</p>
+</aside>
+<aside id="pHist" aria-label="Konuşma geçmişi">
+  <h2 class="hud">Kayıt <button class="x" type="button" data-close aria-label="Kapat">×</button></h2>
+  <div id="hlist"></div>
+  <p><button class="tg" id="clear" type="button">Kaydı temizle</button></p>
+</aside>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const S={hist:[],speak:true,web:false,voice:{kind:'claude',id:'rounded'},rate:0.95,pitch:0.8,greeted:false};
+let sample=null,mcp=null,tts=null,dict=null,busy=false,dictOn=false,dictText='',ctrl=null,level=0,spike=0;
+const CLAUDE_VOICES=[['rounded','Yuvarlak','sıcak, dolgun'],['buttery','Yumuşak','akıcı, sakin'],['glassy','Berrak','net, keskin'],['airy','Havadar','hafif, ince']];
+const CHIPS=['Günümü özetle','Takvimimde bugün ne var?','Okunmamış e-postalarım','Sistem durumu raporu'];
+try{const sv=JSON.parse(localStorage.getItem('asst-voice')||'null');if(sv)Object.assign(S,sv)}catch{}
+const saveVoice=()=>{try{localStorage.setItem('asst-voice',JSON.stringify({speak:S.speak,voice:S.voice,rate:S.rate,pitch:S.pitch}))}catch{}};
+
+/* ---------- state + HUD text ---------- */
+const LABEL={boot:'Başlatılıyor',idle:'Beklemede',listening:'Dinliyor',thinking:'İşleniyor',speaking:'Konuşuyor',offline:'Çevrimdışı'};
+const setS=s=>{document.body.dataset.s=s;$('state').textContent=LABEL[s]||s};
+const st=()=>document.body.dataset.s;
+function feed(t){const f=$('feed'),d=document.createElement('div');d.textContent='› '+t;f.append(d);while(f.children.length>6)f.firstChild.remove()}
+const on=(id,v)=>$(id).classList.toggle('on',!!v);
+function tick(){const d=new Date(),p=n=>String(n).padStart(2,'0');
+  $('clock').firstChild.nodeValue=p(d.getHours())+':'+p(d.getMinutes());$('clock').querySelector('small').textContent=p(d.getSeconds());
+  $('date').textContent=d.toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+tick();setInterval(tick,1000);
+$('chips').innerHTML=CHIPS.map(c=>`<button type="button" class="chip">${c}</button>`).join('');
+
+/* ---------- canvas HUD ---------- */
+const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,DPR=1;
+const N=900,P=[];for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),t=i*2.39996;P.push([Math.cos(t)*r,y,Math.sin(t)*r,Math.random()*6.28])}
+function size(){DPR=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR}
+const ro=new ResizeObserver(size);ro.observe(cv);size();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let rot=0,ringA=0,last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;const s=st(),T=now/1000;
+  let target=.06+.04*Math.sin(T*1.3);
+  if(s==='speaking')target=.35+.25*Math.sin(T*9.1)*Math.sin(T*3.7)+.2*Math.abs(Math.sin(T*13.3));
+  if(s==='thinking')target=.22+.08*Math.sin(T*6);
+  if(s==='listening')target=.15+spike;
+  spike*=.9;level+=(target-level)*Math.min(1,dt*10);
+  const spin=s==='thinking'?1.6:s==='speaking'?.5:.18;
+  if(!reduce){rot+=dt*spin;ringA+=dt*(s==='thinking'?1.2:.15)}
+  const col=s==='listening'?'255,111,89':'143,220,236';
+  cx.setTransform(DPR,0,0,DPR,0,0);cx.clearRect(0,0,W,H);
+  const X=W/2,Y=H/2,R=Math.min(W,H)*.27;if(R<10){requestAnimationFrame(frame);return}
+  // glow
+  const g=cx.createRadialGradient(X,Y,0,X,Y,R*1.6);g.addColorStop(0,`rgba(${col},${.18+level*.25})`);g.addColorStop(1,`rgba(${col},0)`);
+  cx.fillStyle=g;cx.beginPath();cx.arc(X,Y,R*1.6,0,7);cx.fill();
+  // particle sphere
+  const cr=Math.cos(rot),sr=Math.sin(rot),tl=.35,ct=Math.cos(tl),stl=Math.sin(tl);
+  for(const p of P){
+    const wob=1+level*.22*Math.sin(T*7+p[3]*3)+level*.12;
+    let x=p[0]*cr-p[2]*sr,z=p[0]*sr+p[2]*cr,y=p[1];
+    const y2=y*ct-z*stl,z2=y*stl+z*ct;
+    const k=R*wob,d=(z2+1)/2;
+    cx.fillStyle=`rgba(${col},${.12+d*.75})`;
+    const sz=.6+d*1.6;cx.fillRect(X+x*k-sz/2,Y+y2*k-sz/2,sz,sz);
+  }
+  cx.lineCap='round';
+  // tick ring
+  const r1=R*1.38;cx.strokeStyle=`rgba(${col},.45)`;cx.lineWidth=1;cx.beginPath();
+  for(let i=0;i<120;i++){const a=i/120*6.283+ringA,l=i%10?4:10;cx.moveTo(X+Math.cos(a)*r1,Y+Math.sin(a)*r1);cx.lineTo(X+Math.cos(a)*(r1+l),Y+Math.sin(a)*(r1+l))}cx.stroke();
+  // arcs
+  const r2=R*1.58;cx.lineWidth=3;cx.strokeStyle=`rgba(${col},.75)`;
+  [[0,.9],[1.4,.35],[2.4,1.3],[4.3,.6]].forEach(([a,l])=>{cx.beginPath();cx.arc(X,Y,r2,a-ringA*1.4,a+l-ringA*1.4);cx.stroke()});
+  // voice level bars around
+  const r3=R*1.16;cx.lineWidth=2;cx.strokeStyle=`rgba(${col},.6)`;cx.beginPath();
+  for(let i=0;i<64;i++){const a=i/64*6.283,amp=(s==='speaking'||s==='listening')?level*R*.18*(.4+.6*Math.abs(Math.sin(i*1.7+T*8))):2;
+    cx.moveTo(X+Math.cos(a)*r3,Y+Math.sin(a)*r3);cx.lineTo(X+Math.cos(a)*(r3+amp),Y+Math.sin(a)*(r3+amp))}cx.stroke();
+  // seconds arc
+  const ms=new Date(),sec=(ms.getSeconds()+ms.getMilliseconds()/1000)/60,r4=R*1.78;
+  cx.lineWidth=1;cx.strokeStyle=`rgba(${col},.18)`;cx.beginPath();cx.arc(X,Y,r4,0,6.283);cx.stroke();
+  cx.lineWidth=2;cx.strokeStyle=`rgba(${col},.6)`;cx.beginPath();cx.arc(X,Y,r4,-1.5708,-1.5708+sec*6.283);cx.stroke();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- voice ---------- */
+let sysVoices=[];
+function loadSys(){try{sysVoices=speechSynthesis.getVoices().filter(v=>/^(tr|en)/i.test(v.lang))}catch{sysVoices=[]}renderVoices()}
+try{speechSynthesis.onvoiceschanged=loadSys}catch{}
+function renderVoices(){
+  const row=(kind,id,name,sub)=>`<div class="v${S.voice.kind===kind&&S.voice.id===id?' sel':''}" data-k="${kind}" data-id="${esc(id)}"><b>${esc(name)}</b><small>${esc(sub)}</small><button type="button" data-try>Dene</button></div>`;
+  $('vClaude').innerHTML=tts?CLAUDE_VOICES.map(v=>row('claude',v[0],v[1],v[2])).join(''):'<p class="note">Claude sesleri bu görünümde yok.</p>';
+  const male=/male|erkek|daniel|arthur|george|oliver|ryan|thomas|tolga|cem|david|james|rishi/i;
+  const list=[...sysVoices].sort((a,b)=>(male.test(b.name)-male.test(a.name))||(/^en-GB/i.test(b.lang)-/^en-GB/i.test(a.lang)));
+  $('vSys').innerHTML=list.length?list.slice(0,14).map(v=>row('sys',v.name,v.name,v.lang)).join(''):'<p class="note">Bu cihazda ek ses bulunamadı.</p>';
+  $('rate').value=S.rate;$('rateV').textContent=S.rate;$('pitch').value=S.pitch;$('pitchV').textContent=S.pitch;
+  $('voiceOn').setAttribute('aria-pressed',S.speak);$('web').setAttribute('aria-pressed',S.web);
+  on('l-voice',S.speak&&(tts||sysVoices.length));
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
+function stopVoice(){try{tts?.stop()}catch{}try{speechSynthesis.cancel()}catch{}}
+function speak(text){
+  text=text.replace(/[*_#`>]/g,'').slice(0,2000);
+  return new Promise(res=>{
+    const done=()=>{if(st()==='speaking')setS('idle');res()};
+    if(S.voice.kind==='sys'){
+      const v=sysVoices.find(x=>x.name===S.voice.id);
+      try{const u=new SpeechSynthesisUtterance(text);if(v){u.voice=v;u.lang=v.lang}u.rate=S.rate;u.pitch=S.pitch;u.onend=u.onerror=done;speechSynthesis.cancel();setS('speaking');speechSynthesis.speak(u)}catch{done()}
+    }else if(tts){setS('speaking');tts.speak(text,{voice:S.voice.id,rate:S.rate}).then(done,done)}
+    else done();
+  });
+}
+$('pSet').addEventListener('click',e=>{
+  const r=e.target.closest('.v');if(!r)return;
+  S.voice={kind:r.dataset.k,id:r.dataset.id};saveVoice();renderVoices();
+  if(e.target.matches('[data-try]'))speak('İyi günler efendim. Tüm sistemler çevrimiçi ve emrinize amade.');
+});
+$('rate').addEventListener('input',e=>{S.rate=+e.target.value;$('rateV').textContent=S.rate;saveVoice()});
+$('pitch').addEventListener('input',e=>{S.pitch=+e.target.value;$('pitchV').textContent=S.pitch;saveVoice()});
+$('voiceOn').addEventListener('click',()=>{S.speak=!S.speak;if(!S.speak)stopVoice();saveVoice();renderVoices()});
+$('web').addEventListener('click',()=>{S.web=!S.web;renderVoices();feed(S.web?'Web erişimi açık':'Web erişimi kapalı')});
+
+/* ---------- panels ---------- */
+const open=id=>{document.querySelectorAll('aside').forEach(a=>a.classList.toggle('open',a.id===id&&!a.classList.contains('open')))};
+$('set').addEventListener('click',()=>{loadSys();open('pSet')});
+$('hist').addEventListener('click',()=>{renderHist();open('pHist')});
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('aside').classList.remove('open')));
+addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('aside.open').forEach(a=>a.classList.remove('open'))});
+function renderHist(){$('hlist').innerHTML=S.hist.length?S.hist.map(h=>`<div class="h ${h.role==='user'?'u':''}">${h.role==='user'?'Siz: ':''}${esc(h.content)}</div>`).join(''):'<p class="note">Henüz kayıt yok.</p>'}
+$('clear').addEventListener('click',()=>{S.hist=[];ctrl?.abort();stopVoice();renderHist();$('you').textContent='';$('say').textContent='Kayıt temizlendi, efendim.'});
+
+/* ---------- brain ---------- */
+const localIso=d=>{const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00`};
+async function callMcp(server,tool,input){
+  if(!mcp)throw new Error('Bağlayıcı erişimi yok');
+  const out=await (await mcp.server(server))[tool](input);
+  const s=typeof out==='string'?out:JSON.stringify(out);
+  return s.length>12000?s.slice(0,12000)+'…':s;
+}
+const TOOLS=[
+ {name:'takvim_etkinlikleri',description:'Kullanıcının Google Takvim etkinliklerini listeler. startTime/endTime yerel saat ISO biçiminde, ofsetsiz ve Z olmadan (ör. 2026-12-18T00:00:00).',
+  inputSchema:{type:'object',properties:{startTime:{type:'string'},endTime:{type:'string'},fullText:{type:'string'},pageSize:{type:'integer'}}},
+  execute:async i=>{feed('Takvim taranıyor');try{const r=await callMcp('Google Calendar','list_events',{orderBy:'startTime',pageSize:20,...i});on('l-cal',1);return r}catch(e){on('l-cal',0);throw e}}},
+ {name:'eposta_ara',description:'Kullanıcının Gmail kutusunda Gmail arama sözdizimiyle arar (ör. "is:unread in:inbox", "from:ali newer_than:3d"). Sonuçlar önizlemedir, her konuşmanın en yeni mesajını içerir.',
+  inputSchema:{type:'object',properties:{query:{type:'string'},pageSize:{type:'integer'}},required:['query']},
+  execute:async i=>{feed('Posta kutusu taranıyor');try{const r=await callMcp('Gmail','search_threads',{pageSize:10,view:'THREAD_VIEW_SUMMARY',...i});on('l-mail',1);return r}catch(e){on('l-mail',0);throw e}}}
+];
+function prompt(text){
+  const d=new Date();
+  return `Sen kullanıcının kişisel yapay zeka asistanısın: son derece yetenekli, sakin, ölçülü ve ince İngiliz esprisine sahip bir dijital uşak. Kullanıcıya "efendim" diye hitap et. Kendi adını ancak sorulursa söyle. Kendinden emin, kısa ve zarif konuş; gereksiz özür ve dolgu yok. Kullanıcı hangi dilde yazarsa o dilde cevap ver (genelde Türkçe).
+Cevapların yüksek sesle okunacak: genelde 1-3 cümle; Markdown, madde, liste, emoji yok; sayıları ve saatleri doğal söyle.
+"Sistem durumu" sorulursa şu gerçek bilgileri kullan: çekirdek çevrimiçi, ses ${S.speak?'açık':'kapalı'}, web erişimi ${S.web?'açık':'kapalı'}, takvim ve posta bağlantısı ${mcp?'tanımlı':'yok'}.
+Şu an: ${d.toLocaleString('tr-TR',{dateStyle:'full',timeStyle:'short'})} (yerel ISO ${localIso(d)}).
+${S.web?'Güncel bilgi gerekirse web araması yap.':mcp?'Takvim ve e-posta için araçların var; gerektiğinde kullan, bulduğunu uydurmadan özetle, e-posta adreslerini okuma.':'Takvim ve e-postaya şu an erişimin yok.'}
+
+Kullanıcı: ${text}`;
+}
+async function ask(text){
+  text=text.trim();if(!text||busy)return;
+  if(!sample){$('say').textContent='Çekirdeğe bağlanamıyorum efendim. Sayfayı claude.ai üzerinde açın.';return}
+  busy=true;$('q').value='';stopVoice();
+  $('you').textContent='› '+text;$('say').className='';$('say').textContent='';$('src').textContent='';
+  const past=S.hist.slice(-16);S.hist.push({role:'user',content:text});
+  setS('thinking');feed('İstek işleniyor');
+  ctrl=new AbortController();
+  const opts={signal:ctrl.signal,cache:false,onText:({text:t})=>{$('say').textContent=t}};
+  if(S.web)opts.webSearch=true;else if(mcp)opts.tools=TOOLS;
+  try{
+    const r=await sample([...past,{role:'user',content:prompt(text)}],opts);
+    const ans=(r.text||'').trim()||'Bir yanıt oluşturamadım, efendim.';
+    $('say').textContent=ans;
+    (r.sources||[]).filter(x=>/^https?:\/\//.test(x.url)).slice(0,4).forEach(x=>{const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener';a.textContent=x.title||x.url;$('src').append(a)});
+    S.hist.push({role:'assistant',content:ans});feed('Yanıt hazır');
+    busy=false;
+    if(S.speak)await speak(ans);
+  }catch(e){
+    S.hist.pop();$('say').className='err';
+    $('say').textContent=e?.code==='not_granted'?'Çekirdeğe erişim izni verilmedi, efendim.':e?.code==='rate_limited'?'Kısa bir soluklanma gerekiyor efendim, birazdan tekrar deneyin.':'Bir arıza oluştu: '+(e?.message||e);
+    feed('Hata');
+  }finally{busy=false;if(st()!=='speaking'&&st()!=='listening')setS('idle')}
+}
+$('f').addEventListener('submit',e=>{e.preventDefault();ask($('q').value)});
+$('chips').addEventListener('click',e=>{if(e.target.matches('.chip'))ask(e.target.textContent)});
+
+/* ---------- ears ---------- */
+function greet(){if(S.greeted||!S.speak)return false;S.greeted=true;const h=new Date().getHours();
+  const g=h<6?'İyi geceler':h<12?'Günaydın':h<18?'İyi günler':'İyi akşamlar';
+  const t=`${g} efendim. Tüm sistemler çevrimiçi. Size nasıl yardımcı olabilirim?`;$('say').textContent=t;speak(t);return true}
+function toggleMic(){
+  if(!dict){if(!greet())$('q').focus();return}
+  if(dictOn){dict.stop().catch(()=>{});return}
+  stopVoice();dictText='';
+  dict.start().catch(e=>{if(e?.code==='not_granted'){dict=null;$('mic').hidden=true;on('l-mic',0);$('say').textContent='Mikrofon izni yok efendim; yazarak komut verebilirsiniz.'}if(st()==='listening')setS('idle')});
+}
+$('mic').addEventListener('click',toggleMic);
+cv.addEventListener('click',toggleMic);
+cv.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleMic()}});
+
+/* ---------- boot ---------- */
+const hot=window.claude?.hot;
+hot?.snapshot(()=>({hist:S.hist,web:S.web,greeted:S.greeted}));
+const start=d=>{if(d&&Array.isArray(d.hist))Object.assign(S,d);boot()};
+hot?.ready?hot.ready(start):start(hot?.data??{});
+
+async function boot(){
+  const steps=['Çekirdek başlatılıyor','Ses sentezi yükleniyor','Bağlayıcılar kontrol ediliyor'];
+  steps.forEach((t,i)=>setTimeout(()=>feed(t),i*350));
+  loadSys();
+  const u=window.claude?.use;
+  if(!u){setTimeout(()=>{setS('offline');feed('Çevrimdışı mod');$('say').textContent='Bu arayüz claude.ai üzerinde açıldığında çalışır.'},1100);return}
+  const [s,m,t,d]=await Promise.all(['sample','mcp','tts','dictation'].map(n=>u(n).catch(()=>null)));
+  sample=s;mcp=m;tts=t;dict=d;
+  on('l-ai',sample);on('l-mic',dict);on('l-cal',mcp);on('l-mail',mcp);
+  renderVoices();
+  if(!sample){setS('offline');feed('Çekirdeğe ulaşılamadı');$('say').textContent='Çekirdeğe bağlanılamadı; sayfayı claude.ai üzerinde açın.';return}
+  if(dict){
+    $('mic').hidden=false;
+    dict.onPartial(({text})=>{$('q').value=(dictText+' '+text).trim();spike=Math.min(1,spike+.5)});
+    dict.onFinal(({text})=>{dictText=(dictText+' '+text).trim();$('q').value=dictText;spike=1});
+    dict.onState(({state})=>{
+      dictOn=state==='listening';$('mic').setAttribute('aria-pressed',dictOn);
+      if(dictOn){setS('listening');feed('Dinleniyor')}
+      else{if(!busy)setS('idle');const q=$('q').value.trim();if(q)ask(q)}
+    });
+  }
+  setS('idle');feed('Tüm sistemler çevrimiçi');
+}
+}
+</script>
+</body>
+</html>
