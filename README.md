@@ -9,6 +9,16 @@ Tarayıcıda çalışan sesli kişisel asistan arayüzü (`index.html`).
 - Dönen parçacık küresi, saat, bağlantı göstergeleri ve altyazılı holografik HUD görünümü.
 - Ses ayarları: Claude sesleri, ChatGPT sesleri (OpenAI anahtarıyla, ör. Fable, Onyx) veya cihaz sesleri; hız ve ton.
 
+## PC uygulaması
+
+claude.ai sürümü bilgisayara uygulama olarak kurulabilir: sayfayı Claude masaüstü uygulamasında (Windows veya Mac) aç ve sağ üstteki "PC uygulaması olarak kur" düğmesine bas. Kurulan uygulamanın kendi penceresi ve simgesi olur. Ayarlar → PC uygulaması bölümünden izin verilirse:
+
+- `Alt+Shift+J` ile her yerden çağrılır ve dinlemeye başlar,
+- sistem tepsisinde simgesi olur (Göster, Dinle),
+- pencere gizliyken cevaplar bildirim olarak gelir.
+
+Uygulama dosyalara erişmez ve komut çalıştırmaz.
+
 ## İki çalışma şekli
 
 **claude.ai içinde (artifact):** Claude hesabınla çalışır; takvim, Gmail, Claude sesleri ve mikrofon buradan gelir. Güvenlik kuralı dış sitelere bağlanmayı engellediği için API anahtarları burada çalışmaz.

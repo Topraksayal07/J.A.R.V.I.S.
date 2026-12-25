@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jarvis</title>
-<meta name="claude:search" content="Sesli kişisel yapay zeka asistanı: konuşarak ya da yazarak soru sorarsın; Claude hesabın, ya da Claude, ChatGPT veya Gemini API anahtarınla cevap verir ve cevabı seçtiğin sakin bir uşak sesiyle okur. Takvime bakabilir, onay kartıyla takvime etkinlik ekleyebilir, Gmail kutusunu tarayabilir ve web'de arayabilir. Koyu bir holografik arayüzde dönen parçacık küresi, saat, durum göstergeleri ve altyazılar vardır. Bilimkurgu HUD, sesli asistan, yapay zeka uşağı.">
+<meta name="claude:search" content="Sesli kişisel yapay zeka asistanı: konuşarak ya da yazarak soru sorarsın; Claude hesabın, ya da Claude, ChatGPT veya Gemini API anahtarınla cevap verir ve cevabı seçtiğin sakin bir uşak sesiyle okur. Takvime bakabilir, onay kartıyla takvime etkinlik ekleyebilir, Gmail kutusunu tarayabilir ve web'de arayabilir. Koyu bir holografik arayüzde dönen parçacık küresi, saat, durum göstergeleri ve altyazılar vardır. Claude masaüstü uygulamasından PC uygulaması olarak kurulabilir. Bilimkurgu HUD, sesli asistan, yapay zeka uşağı.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["shortcuts","notifications","menu-bar"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600&family=Hanken+Grotesk:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -80,6 +81,8 @@ label.fld input,label.fld select{font:inherit;font-size:16px;color:var(--ink);ba
 .v .dot.on{background:var(--ice);box-shadow:0 0 8px var(--ice)}
 .note a{color:var(--ice)}
 #keyNote.bad{color:var(--acc)}
+#instBtn{margin-top:8px;font-size:13px;min-height:34px;padding:5px 12px}
+.kbd{border:1px solid var(--dim);border-radius:6px;padding:1px 6px;font-size:13px;color:var(--ink)}
 [hidden]{display:none!important}
 @media(max-width:600px){#chips .chip:nth-child(n+3){display:none}}
 </style>
@@ -89,6 +92,7 @@ label.fld input,label.fld select{font:inherit;font-size:16px;color:var(--ink);ba
   <div><div id="clock">--:--<small>--</small></div><div id="date"></div></div>
   <div id="sys">
     <div id="state">Başlatılıyor</div>
+    <button class="tg" id="instBtn" type="button" hidden>PC uygulaması olarak kur</button>
     <div id="links"><span id="l-ai">Çekirdek</span><span id="l-voice">Ses</span><span id="l-mic">Mikrofon</span><span id="l-cal">Takvim</span><span id="l-mail">Posta</span></div>
   </div>
 </header>
@@ -124,6 +128,11 @@ label.fld input,label.fld select{font:inherit;font-size:16px;color:var(--ink);ba
     <p class="note">Anahtar yalnızca bu tarayıcıda saklanır ve doğrudan seçtiğin servise gönderilir. Ortak bir bilgisayarda işin bitince "Anahtarı sil"e bas. Kullanım ücreti o servisteki hesabına yansır.</p>
   </div>
   <p class="note" id="provNote"></p>
+  <div id="pcBox" hidden>
+    <h3>PC uygulaması</h3>
+    <p class="note" id="pcNote"></p>
+    <div class="opts"><button class="tg" id="pcBtn" type="button" hidden></button><button class="tg" id="pcManage" type="button" hidden>İzinleri yönet</button></div>
+  </div>
   <div id="clBox"><h3>Claude sesleri</h3>
   <div class="vlist" id="vClaude"></div></div>
   <div id="oaBox" hidden><h3>ChatGPT sesleri</h3><div class="vlist" id="vOpenai"></div><p class="note">OpenAI anahtarı gerekir; okunan her yanıt küçük bir ücrete tabidir.</p></div>
@@ -452,6 +461,7 @@ async function ask(text){
     $('say').textContent=ans;
     (r.sources||[]).filter(x=>/^https?:\/\//.test(x.url)).slice(0,4).forEach(x=>{const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener';a.textContent=x.title||x.url;$('src').append(a)});
     S.hist.push({role:'assistant',content:ans});feed('Yanıt hazır');
+    if(dk?.notification&&document.visibilityState!=='visible')dk.notification.show({body:ans.slice(0,300)}).catch(()=>{});
     busy=false;
     if(S.speak)await speak(ans);
   }catch(e){
@@ -477,6 +487,52 @@ $('mic').addEventListener('click',toggleMic);
 cv.addEventListener('click',toggleMic);
 cv.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleMic()}});
 
+/* ---------- PC app (desktop capability) ---------- */
+let dk=null;
+function drawIcon(n){const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),m=n/2;
+  x.fillStyle='#04090b';x.beginPath();x.roundRect(0,0,n,n,n*.22);x.fill();
+  const g=x.createRadialGradient(m,m,0,m,m,m*.85);g.addColorStop(0,'rgba(143,220,236,.5)');g.addColorStop(1,'rgba(143,220,236,0)');x.fillStyle=g;x.fillRect(0,0,n,n);
+  x.strokeStyle='rgba(143,220,236,.5)';x.lineWidth=n*.012;x.beginPath();x.arc(m,m,m*.78,0,7);x.stroke();
+  x.strokeStyle='#8fdcec';x.lineWidth=n*.045;x.lineCap='round';[[-.5,1.2],[1.8,3.3],[3.9,5.4]].forEach(([a,b])=>{x.beginPath();x.arc(m,m,m*.6,a,b);x.stroke()});
+  for(let i=0;i<140;i++){const y=1-2*(i+.5)/140,r=Math.sqrt(1-y*y),t=i*2.39996,z=Math.sin(t)*r;x.fillStyle=`rgba(223,244,247,${.35+z*.5})`;x.fillRect(m+Math.cos(t)*r*m*.36-1.5,m+y*m*.36-1.5,3,3)}
+  return c.toDataURL('image/png')}
+function trayIcon(){const n=36,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),m=n/2;
+  x.strokeStyle='#000';x.lineWidth=3;x.beginPath();x.arc(m,m,14,-.6,2);x.stroke();x.beginPath();x.arc(m,m,14,2.5,5.1);x.stroke();
+  x.fillStyle='#000';x.beginPath();x.arc(m,m,6.5,0,7);x.fill();return c.toDataURL('image/png')}
+function summon(){dk?.window.show().catch(()=>{});$('q').focus();if(dict&&!dictOn)toggleMic()}
+async function setupDesk(){
+  const st=await dk.permissions.state().catch(()=>({}));
+  if(st.shortcuts==='granted')dk.globalShortcut.register('Alt+Shift+J',summon).catch(()=>{});
+  if(st['menu-bar']==='granted')dk.tray.set({icon:trayIcon(),toolTip:'Alt+Shift+J ile çağırın',menu:[{label:'Göster',click:()=>dk.window.show().catch(()=>{})},{label:'Dinle',click:summon}]}).catch(()=>{});
+  renderPc(st);
+}
+function renderPc(st){
+  const ok=['shortcuts','menu-bar','notifications'].filter(k=>st[k]==='granted').length,denied=Object.values(st).includes('denied');
+  $('pcBox').hidden=false;
+  $('pcNote').innerHTML=ok?`Uygulama çalışıyor. ${st.shortcuts==='granted'?'Her yerden çağırmak için <span class="kbd">Alt+Shift+J</span>. ':''}${st['menu-bar']==='granted'?'Sistem tepsisinde simgesi var. ':''}${st.notifications==='granted'?'Pencere gizliyken cevaplar bildirim olarak gelir.':''}`
+    :'Kısayol tuşu (Alt+Shift+J), sistem tepsisi simgesi ve bildirimler için izin ver.';
+  $('pcBtn').hidden=ok===3;$('pcBtn').textContent='Masaüstü özelliklerini aç';$('pcBtn').onclick=()=>dk.permissions.request(['shortcuts','menu-bar','notifications']).then(setupDesk).catch(e=>{$('pcNote').textContent='İzin istenemedi: '+e.message});
+  $('pcManage').hidden=!denied;$('pcManage').onclick=()=>dk.permissions.manage().then(setupDesk).catch(()=>{});
+}
+async function installUi(){
+  const state=await dk.install.state().catch(()=>'unavailable');
+  const btn=$('pcBtn'),hb=$('instBtn'),open=state==='installed'&&dk.install.open;
+  $('pcBox').hidden=false;
+  $('pcNote').textContent=state==='available'?'Bu asistanı kendi penceresi ve simgesiyle bilgisayarına uygulama olarak kurabilirsin.'
+    :state==='installed'?'Uygulama bu bilgisayarda kurulu. Başlat menüsünden ya da buradan açabilirsin.'
+    :'PC uygulaması olarak kurmak için bu sayfayı Claude masaüstü uygulamasında (Windows veya Mac) aç; burada "PC uygulaması olarak kur" düğmesi çıkar.';
+  [btn,hb].forEach(b=>{b.hidden=!(state==='available'||open);b.textContent=open?'Uygulamayı aç':'PC uygulaması olarak kur';
+    b.onclick=()=>dk.install[open?'open':'request']().then(r=>{if(r==='installed'||r==='opened')installUi()}).catch(()=>{})});
+}
+async function desktopInit(){
+  dk=await window.claude.use('desktop').catch(()=>null);
+  if(!dk)return;
+  if(!dk.window)return installUi();
+  dk.app.dock.setIcon(drawIcon(256)).catch(()=>{});
+  dk.window.setOptions({width:1000,height:760,minWidth:420,minHeight:560,backgroundColor:'#04090b'}).catch(()=>{});
+  setupDesk();
+}
+
 /* ---------- boot ---------- */
 const hot=window.claude?.hot;
 hot?.snapshot(()=>({hist:S.hist,web:S.web,greeted:S.greeted}));
@@ -491,6 +547,7 @@ async function boot(){
   if(u){
     const [s,m,t,d]=await Promise.all(['sample','mcp','tts','dictation'].map(n=>u(n).catch(()=>null)));
     sample=s;mcp=m;tts=t;dict=d;
+    desktopInit();
   }else dict=webDict();
   on('l-mic',dict);renderVoices();renderProv();
   if(!ready(AI.prov)){
