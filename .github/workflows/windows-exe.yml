@@ -11,11 +11,10 @@ permissions:
 
 # The repository name ends with a dot, which Windows drops from folder names,
 # so the runner cannot create its usual workspace folder. Every step therefore
-# works in a folder of its own under the runner's temp directory.
+# runs in the runner's temp directory.
 defaults:
   run:
     shell: bash
-    working-directory: ${{ runner.temp }}
 
 jobs:
   build:
@@ -24,6 +23,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Get the code
+        working-directory: ${{ runner.temp }}
         run: |
           git init -q src && cd src
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}"
@@ -33,14 +33,17 @@ jobs:
         with:
           node-version: 22
       - name: Install
+        working-directory: ${{ runner.temp }}
         run: cd src && npm ci
       - name: Build installer and portable exe
+        working-directory: ${{ runner.temp }}
         run: cd src && npx electron-builder --win nsis portable --publish never
       - uses: actions/upload-artifact@v5
         with:
           name: Jarvis-Windows
           path: ${{ runner.temp }}/src/dist/*.exe
       - name: Attach to release
+        working-directory: ${{ runner.temp }}
         run: |
           cd src
           v="v$(node -p "require('./package.json').version")"
