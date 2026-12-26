@@ -9,9 +9,25 @@ Tarayıcıda çalışan sesli kişisel asistan arayüzü (`index.html`).
 - Dönen parçacık küresi, saat, bağlantı göstergeleri ve altyazılı holografik HUD görünümü.
 - Ses ayarları: Claude sesleri, ChatGPT sesleri (OpenAI anahtarıyla, ör. Fable, Onyx) veya cihaz sesleri; hız ve ton.
 
-## PC uygulaması
+## Windows uygulaması (.exe)
 
-claude.ai sürümü bilgisayara uygulama olarak kurulabilir: sayfayı Claude masaüstü uygulamasında (Windows veya Mac) aç ve sağ üstteki "PC uygulaması olarak kur" düğmesine bas. Kurulan uygulamanın kendi penceresi ve simgesi olur. Ayarlar → PC uygulaması bölümünden izin verilirse:
+Depodaki [Releases](../../releases) sayfasından indir:
+
+- **Jarvis-Kurulum-x.y.z.exe**: kurar, Başlat menüsüne ve masaüstüne ekler.
+- **Jarvis-Tasinabilir-x.y.z.exe**: kurulum istemez, doğrudan açılır.
+
+İlk açılışta sağ alttaki Ayarlar düğmesinden Claude API, ChatGPT veya Gemini'yi seç, API anahtarını yapıştır, "Bağlantıyı test et"e bas. Anahtar bilgisayarda Windows'un şifrelemesiyle (DPAPI) saklanır.
+
+- Mikrofon, sesi kaydedip OpenAI ya da Gemini anahtarıyla yazıya döker; bu ikisinden biri yoksa yazarak kullanılır.
+- `Alt+Shift+J` ile her yerden çağrılır; pencere kapatılınca sistem tepsisine iner. Tepsi menüsünde "Windows ile başlat" ve "Çıkış" var.
+- Takvim ve Gmail bu sürümde yok (yalnızca claude.ai sürümünde).
+- Uygulama imzasız olduğu için Windows ilk açılışta "Windows bilgisayarınızı korudu" diyebilir: "Ek bilgi" → "Yine de çalıştır".
+
+Kaynaktan çalıştırmak için: `npm install` ve `npm start`. .exe dosyaları her `main` güncellemesinde GitHub Actions'ta (`.github/workflows/windows-exe.yml`) Windows üzerinde derlenir.
+
+## Claude masaüstü uygulamasından kurulum
+
+claude.ai sürümü (Claude hesabıyla, takvim ve Gmail dahil) bilgisayara uygulama olarak da kurulabilir: sayfayı Claude masaüstü uygulamasında (Windows veya Mac) aç ve sağ üstteki "PC uygulaması olarak kur" düğmesine bas. Kurulan uygulamanın kendi penceresi ve simgesi olur. Ayarlar → PC uygulaması bölümünden izin verilirse:
 
 - `Alt+Shift+J` ile her yerden çağrılır ve dinlemeye başlar,
 - sistem tepsisinde simgesi olur (Göster, Dinle),

@@ -1,0 +1,29 @@
+{
+  "name": "jarvis-desktop",
+  "productName": "Jarvis",
+  "version": "1.0.0",
+  "description": "Sesli kişisel yapay zeka asistanı (Claude, ChatGPT veya Gemini API anahtarıyla)",
+  "main": "desktop/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.2",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "com.topraksayal07.jarvis",
+    "productName": "Jarvis",
+    "files": ["index.html", "desktop/**"],
+    "directories": { "output": "dist" },
+    "win": { "icon": "desktop/icon.png", "target": ["nsis", "portable"] },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Jarvis-Kurulum-${version}.exe"
+    },
+    "portable": { "artifactName": "Jarvis-Tasinabilir-${version}.exe" }
+  }
+}

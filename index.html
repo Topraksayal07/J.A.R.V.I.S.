@@ -125,7 +125,7 @@ label.fld input,label.fld select{font:inherit;font-size:16px;color:var(--ink);ba
     <label class="fld">Model <select id="model"></select></label>
     <div class="opts"><button class="tg" id="loadModels" type="button">Modelleri yükle</button><button class="tg" id="testKey" type="button">Bağlantıyı test et</button><button class="tg" id="delKey" type="button">Anahtarı sil</button></div>
     <p class="note" id="keyNote"></p>
-    <p class="note">Anahtar yalnızca bu tarayıcıda saklanır ve doğrudan seçtiğin servise gönderilir. Ortak bir bilgisayarda işin bitince "Anahtarı sil"e bas. Kullanım ücreti o servisteki hesabına yansır.</p>
+    <p class="note" id="keyStore">Anahtar yalnızca bu tarayıcıda saklanır ve doğrudan seçtiğin servise gönderilir. Ortak bir bilgisayarda işin bitince "Anahtarı sil"e bas. Kullanım ücreti o servisteki hesabına yansır.</p>
   </div>
   <p class="note" id="provNote"></p>
   <div id="pcBox" hidden>
@@ -169,7 +169,15 @@ const PROV={
 const CLAUDE_MODELS=['claude-opus-5-6','claude-sonnet-5-6','claude-haiku-5-5'];
 const OA_VOICES=[['fable','Fable','İngiliz aksanlı anlatıcı'],['onyx','Onyx','derin, tok'],['ash','Ash','sakin, net'],['echo','Echo','dengeli erkek'],['sage','Sage','yumuşak'],['ballad','Ballad','duygulu']];
 try{Object.assign(AI,JSON.parse(localStorage.getItem('asst-ai')||'{}'));Object.assign(K,JSON.parse(localStorage.getItem('asst-keys')||'{}'))}catch{}
-const saveAI=()=>{try{localStorage.setItem('asst-ai',JSON.stringify(AI));localStorage.setItem('asst-keys',JSON.stringify(K))}catch{}};
+const desk=window.jarvisDesk||null;
+const saveAI=()=>{try{localStorage.setItem('asst-ai',JSON.stringify(AI));if(!desk)localStorage.setItem('asst-keys',JSON.stringify(K))}catch{}if(desk)desk.setKeys({...K}).catch(()=>{})};
+async function loadDeskKeys(){
+  const k=await desk.getKeys().catch(()=>({}));
+  let old={};try{old=JSON.parse(localStorage.getItem('asst-keys')||'{}');localStorage.removeItem('asst-keys')}catch{}
+  for(const n of ['anthropic','openai','gemini'])K[n]=k[n]||old[n]||'';
+  if(Object.values(old).some(Boolean))desk.setKeys({...K}).catch(()=>{});
+  if(AI.prov==='account'){const f=['anthropic','openai','gemini'].find(n=>K[n]);if(f)AI.prov=f}
+}
 if(!inArt&&AI.prov==='account'){const f=['anthropic','openai','gemini'].find(k=>K[k]);if(f)AI.prov=f}
 let sample=null,mcp=null,tts=null,dict=null,busy=false,dictOn=false,dictText='',ctrl=null,level=0,spike=0;
 const CLAUDE_VOICES=[['rounded','Yuvarlak','sıcak, dolgun'],['buttery','Yumuşak','akıcı, sakin'],['glassy','Berrak','net, keskin'],['airy','Havadar','hafif, ince']];
@@ -187,7 +195,7 @@ function tick(){const d=new Date(),p=n=>String(n).padStart(2,'0');
   $('clock').firstChild.nodeValue=p(d.getHours())+':'+p(d.getMinutes());$('clock').querySelector('small').textContent=p(d.getSeconds());
   $('date').textContent=d.toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
 tick();setInterval(tick,1000);
-$('chips').innerHTML=CHIPS.map(c=>`<button type="button" class="chip">${c}</button>`).join('');
+const renderChips=()=>{$('chips').innerHTML=CHIPS.filter(c=>AI.prov==='account'||!/Takvim|e-posta/i.test(c)).map(c=>`<button type="button" class="chip">${c}</button>`).join('')};renderChips();
 
 /* ---------- canvas HUD ---------- */
 const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,DPR=1;
@@ -315,7 +323,7 @@ function renderProv(){
     if(!cur&&p==='anthropic'){AI.models[p]=CLAUDE_MODELS[0];saveAI()}
     if(!$('keyNote').dataset.keep)$('keyNote').innerHTML=K[p]?'':`Anahtarını <a href="${PROV[p].url}" target="_blank" rel="noopener">buradan</a> alabilirsin.`;
   }
-  on('l-ai',ready(p));on('l-cal',p==='account'&&mcp);on('l-mail',p==='account'&&mcp);
+  renderChips();on('l-ai',ready(p));on('l-cal',p==='account'&&mcp);on('l-mail',p==='account'&&mcp);
 }
 function keyNote(t,bad){const n=$('keyNote');n.textContent=t;n.className='note'+(bad?' bad':'');n.dataset.keep=1;setTimeout(()=>delete n.dataset.keep,8000)}
 $('prov').addEventListener('click',e=>{const r=e.target.closest('[data-p]');if(!r||r.classList.contains('off'))return;AI.prov=r.dataset.p;saveAI();renderProv();feed(PROV[AI.prov].name+' seçildi')});
@@ -481,7 +489,10 @@ function toggleMic(){
   if(!dict){if(!greet())$('q').focus();return}
   if(dictOn){dict.stop().catch(()=>{});return}
   stopVoice();dictText='';
-  dict.start().catch(e=>{if(e?.code==='not_granted'){dict=null;$('mic').hidden=true;on('l-mic',0);$('say').textContent='Mikrofon izni yok efendim; yazarak komut verebilirsiniz.'}if(st()==='listening')setS('idle')});
+  dict.start().catch(e=>{
+    if(e?.code==='need_key'){$('say').className='err';$('say').textContent='Sesli komut için Ayarlar\'dan bir OpenAI ya da Gemini anahtarı ekleyin, efendim. Yazarak her zaman kullanabilirsiniz.';open('pSet');return}
+    if(e?.name==='NotAllowedError'||e?.name==='NotFoundError'){$('say').className='err';$('say').textContent='Mikrofona ulaşılamadı efendim; Windows ayarlarından mikrofon iznini kontrol edin.';if(st()==='listening')setS('idle');return}
+    if(e?.code==='not_granted'){dict=null;$('mic').hidden=true;on('l-mic',0);$('say').textContent='Mikrofon izni yok efendim; yazarak komut verebilirsiniz.'}if(st()==='listening')setS('idle')});
 }
 $('mic').addEventListener('click',toggleMic);
 cv.addEventListener('click',toggleMic);
@@ -548,6 +559,10 @@ async function boot(){
     const [s,m,t,d]=await Promise.all(['sample','mcp','tts','dictation'].map(n=>u(n).catch(()=>null)));
     sample=s;mcp=m;tts=t;dict=d;
     desktopInit();
+  }else if(desk){
+    await loadDeskKeys();dict=recDict();
+    desk.onSummon(()=>{$('q').focus();if(!dictOn)toggleMic()});
+    desk.isSecure().then(ok=>{$('keyStore').textContent=(ok?'Anahtar bu bilgisayarda Windows\'un şifrelemesiyle saklanır':'Anahtar bu bilgisayarda saklanır')+' ve yalnızca seçtiğin servise gönderilir. Kullanım ücreti o servisteki hesabına yansır.'}).catch(()=>{});
   }else dict=webDict();
   on('l-mic',dict);renderVoices();renderProv();
   if(!ready(AI.prov)){
@@ -565,6 +580,55 @@ async function boot(){
     });
   }
   if(ready(AI.prov)){setS('idle');feed('Tüm sistemler çevrimiçi · '+PROV[AI.prov].name)}
+}
+function recDict(){
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return null;
+  const cb={p(){},f(){},s(){}};let rec=null,stream=null,ctx=null,timer=null;
+  const o={
+    onPartial:f=>cb.p=f,onFinal:f=>cb.f=f,onState:f=>cb.s=f,
+    async start(){
+      if(!K.openai&&!K.gemini)throw {code:'need_key'};
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const chunks=[];rec=new MediaRecorder(stream);
+      rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+      rec.onstop=async()=>{
+        clearInterval(timer);stream.getTracks().forEach(t=>t.stop());ctx?.close().catch(()=>{});
+        const blob=new Blob(chunks,{type:(rec.mimeType||'audio/webm').split(';')[0]});
+        if(blob.size>2000){
+          setS('thinking');feed('Ses çözümleniyor');
+          try{const t=await transcribe(blob);if(t)cb.f({text:t});else feed('Konuşma duyulmadı')}
+          catch(e){feed('Ses çözümlenemedi');$('say').className='err';$('say').textContent=apiMsg(e)}
+        }
+        cb.s({state:'idle',reason:'stopped'});
+      };
+      rec.start(250);cb.s({state:'listening'});
+      ctx=new AudioContext();const an=ctx.createAnalyser();an.fftSize=512;ctx.createMediaStreamSource(stream).connect(an);
+      const buf=new Uint8Array(an.fftSize),t0=Date.now();let heard=false,quiet=0;
+      timer=setInterval(()=>{an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));
+        spike=Math.min(1,spike+m/60);if(m>14){heard=true;quiet=0}else quiet+=100;
+        const el=Date.now()-t0;if((heard&&quiet>1500)||el>20000||(!heard&&el>8000))o.stop()},100);
+    },
+    stop(){try{if(rec&&rec.state!=='inactive')rec.stop()}catch{}return Promise.resolve()}
+  };
+  return o;
+}
+async function transcribe(blob){
+  if(K.openai){
+    let last;
+    for(const m of ['gpt-4o-mini-transcribe','whisper-1']){
+      const fd=new FormData();fd.append('file',blob,'ses.webm');fd.append('model',m);
+      const r=await fetch('https://api.openai.com/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+K.openai},body:fd});
+      if(r.ok)return ((await r.json()).text||'').trim();
+      last=new Error('HTTP '+r.status);last.status=r.status;if(r.status===401||r.status===429)throw last;
+    }
+    throw last;
+  }
+  const model=AI.models.gemini||(AI.list_gemini||[])[0];
+  if(!model)throw new Error('Ses için önce Ayarlar\'da Gemini modelini yükle.');
+  const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob)});
+  const j=await getJson(`https://generativelanguage.googleapis.com/v1beta/${model}:generateContent`,{'x-goog-api-key':K.gemini},
+    {contents:[{role:'user',parts:[{inlineData:{mimeType:blob.type||'audio/webm',data:b64}},{text:'Bu ses kaydını söylendiği dilde, olduğu gibi yazıya dök. Yalnızca söylenenleri yaz, başka hiçbir şey ekleme. Konuşma yoksa hiçbir şey yazma.'}]}]});
+  return (j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join('').trim();
 }
 function webDict(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;

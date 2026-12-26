@@ -1,0 +1,38 @@
+name: Windows .exe
+
+on:
+  push:
+    branches: [main]
+    paths: [index.html, desktop/**, package.json, package-lock.json, .github/workflows/windows-exe.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build installer and portable exe
+        run: npx electron-builder --win nsis portable --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis-Windows
+          path: dist/*.exe
+      - name: Attach to release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v$(node -p "require('./package.json').version")"
+          if gh release view "$v" >/dev/null 2>&1; then
+            gh release upload "$v" dist/*.exe --clobber
+          else
+            gh release create "$v" dist/*.exe --title "Jarvis $v (Windows)" --notes "Windows için Jarvis. Jarvis-Kurulum kurar ve Başlat menüsüne ekler; Jarvis-Tasinabilir kurulum gerektirmez, doğrudan açılır. İlk açılışta Ayarlar'dan Claude, ChatGPT veya Gemini API anahtarını gir."
+          fi
