@@ -9,22 +9,31 @@ on:
 permissions:
   contents: write
 
+# The repository name ends with a dot, which Windows drops from folder names,
+# so the code is checked out into "src" instead of the default folder.
+defaults:
+  run:
+    working-directory: src
+
 jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+        with:
+          path: src
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: src/package-lock.json
       - run: npm ci
       - name: Build installer and portable exe
         run: npx electron-builder --win nsis portable --publish never
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: Jarvis-Windows
-          path: dist/*.exe
+          path: src/dist/*.exe
       - name: Attach to release
         shell: bash
         env:
