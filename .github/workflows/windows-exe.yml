@@ -10,38 +10,42 @@ permissions:
   contents: write
 
 # The repository name ends with a dot, which Windows drops from folder names,
-# so the code is checked out into "src" instead of the default folder.
+# so the runner cannot create its usual workspace folder. Every step therefore
+# works in a folder of its own under the runner's temp directory.
 defaults:
   run:
-    working-directory: src
+    shell: bash
+    working-directory: ${{ runner.temp }}
 
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v5
-        with:
-          path: src
+      - name: Get the code
+        run: |
+          git init -q src && cd src
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}"
+          git fetch -q --depth 1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: src/package-lock.json
-      - run: npm ci
+      - name: Install
+        run: cd src && npm ci
       - name: Build installer and portable exe
-        run: npx electron-builder --win nsis portable --publish never
+        run: cd src && npx electron-builder --win nsis portable --publish never
       - uses: actions/upload-artifact@v5
         with:
           name: Jarvis-Windows
-          path: src/dist/*.exe
+          path: ${{ runner.temp }}/src/dist/*.exe
       - name: Attach to release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
+          cd src
           v="v$(node -p "require('./package.json').version")"
-          if gh release view "$v" >/dev/null 2>&1; then
-            gh release upload "$v" dist/*.exe --clobber
+          if gh release view "$v" -R "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$v" dist/*.exe --clobber -R "${{ github.repository }}"
           else
-            gh release create "$v" dist/*.exe --title "Jarvis $v (Windows)" --notes "Windows için Jarvis. Jarvis-Kurulum kurar ve Başlat menüsüne ekler; Jarvis-Tasinabilir kurulum gerektirmez, doğrudan açılır. İlk açılışta Ayarlar'dan Claude, ChatGPT veya Gemini API anahtarını gir."
+            gh release create "$v" dist/*.exe -R "${{ github.repository }}" --target "${{ github.sha }}" --title "Jarvis $v (Windows)" --notes "Windows için Jarvis. Jarvis-Kurulum kurar ve Başlat menüsüne ekler; Jarvis-Tasinabilir kurulum gerektirmez, doğrudan açılır. İlk açılışta Ayarlar'dan Claude, ChatGPT veya Gemini API anahtarını gir."
           fi
